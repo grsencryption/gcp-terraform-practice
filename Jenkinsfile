@@ -35,18 +35,16 @@ pipeline {
         }
 
         stage('Init and Validate') {
-            steps {
-                sh '''
-                    set -eu
-                    terraform init -no-color
-                    terraform validate -no-color
-                '''
-            }
-        }
+    steps {
+        bat 'terraform version'
+        bat 'terraform init -no-color'
+        bat 'terraform validate -no-color'
+    }
+}
 
         stage('Plan') {
             steps {
-                sh 'terraform plan -no-color -lock-timeout=5m -out=tfplan'
+                bat 'terraform plan -no-color -lock-timeout=5m -out=tfplan'
             }
         }
 
@@ -61,14 +59,14 @@ pipeline {
 
         stage('Apply') {
             steps {
-                sh 'terraform apply -no-color -lock-timeout=5m tfplan'
+                bat 'terraform apply -no-color -lock-timeout=5m tfplan'
             }
         }
     }
 
     post {
         always {
-            sh 'rm -f tfplan'
+            bat 'rm -f tfplan'
         }
     }
 }
