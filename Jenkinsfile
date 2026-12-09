@@ -7,6 +7,11 @@ pipeline {
     }
 
     parameters {
+        choice(
+            name: 'Action',
+            choices: ['apply','destroy'],
+            description: 'Choose the terraform operation'
+        )
         string(
             name: 'GCP_PROJECT_ID',
             defaultValue: '',
