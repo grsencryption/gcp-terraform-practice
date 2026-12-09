@@ -46,6 +46,18 @@ pipeline {
             }
         }
 
+        stage('Check Destroy State') {
+    when {
+        expression { params.ACTION == 'destroy' }
+    }
+    steps {
+        echo "Destroy requested for ${params.GCP_PROJECT_ID}"
+        bat 'cd'
+        bat 'terraform workspace show'
+        bat 'terraform state list'
+    }
+}
+
         stage('Plan') {
             steps {
                 script {
