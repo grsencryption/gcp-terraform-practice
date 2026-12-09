@@ -66,7 +66,7 @@ pipeline {
 
     post {
         always {
-            bat 'rm -f tfplan'
+            bat 'if exist tfplan del /q tfplan'
         }
     }
 }
