@@ -11,16 +11,13 @@ variable "project_id" {
   type = string
 }
 
-variable "subnet_name" {
-  description = "Existing subnet in asia-south1"
-  type        = string
-}
-
 provider "google" {
   project = var.project_id
   region  = "asia-south1"
   zone    = "asia-south1-a"
 }
+
+# 1. Enable required APIs
 
 resource "google_project_service" "apis" {
   for_each = toset([
@@ -33,12 +30,40 @@ resource "google_project_service" "apis" {
   disable_on_destroy = false
 }
 
+# 2. Create custom VPC
+
+resource "google_compute_network" "vpc" {
+  name                    = "app-vpc"
+  auto_create_subnetworks = false
+  routing_mode            = "REGIONAL"
+
+  depends_on = [
+    google_project_service.apis["compute.googleapis.com"]
+  ]
+}
+
+# 3. Create custom subnet
+
+resource "google_compute_subnetwork" "subnet" {
+  name                     = "app-subnet"
+  ip_cidr_range            = "10.10.0.0/24"
+  region                   = "asia-south1"
+  network                  = google_compute_network.vpc.id
+  private_ip_google_access = true
+}
+
+# 4. Create service account
+
 resource "google_service_account" "vm_agent" {
   account_id   = "vm-manager-agent"
   display_name = "VM Manager agent"
 
-  depends_on = [google_project_service.apis["iam.googleapis.com"]]
+  depends_on = [
+    google_project_service.apis["iam.googleapis.com"]
+  ]
 }
+
+# 5. Create three private VMs
 
 resource "google_compute_instance" "app" {
   for_each = toset(["app-01", "app-02", "app-03"])
@@ -55,10 +80,11 @@ resource "google_compute_instance" "app" {
   }
 
   network_interface {
-    subnetwork = var.subnet_name
+    subnetwork = google_compute_subnetwork.subnet.id
   }
 
-  # Activate the OS Config agent on each of these three VMs.
+  # Enable VM Manager
+
   metadata = {
     "enable-osconfig" = "TRUE"
   }
@@ -68,10 +94,18 @@ resource "google_compute_instance" "app" {
     scopes = ["cloud-platform"]
   }
 
-  # Use this label to target the three VMs in a patch job.
   labels = {
     patch_group = "app"
   }
 
   depends_on = [google_project_service.apis]
+}
+
+# 6. Display private IP addresses
+
+output "vm_private_ips" {
+  value = {
+    for name, vm in google_compute_instance.app :
+    name => vm.network_interface[0].network_ip
+  }
 }
