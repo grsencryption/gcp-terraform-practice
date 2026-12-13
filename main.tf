@@ -109,3 +109,15 @@ output "vm_private_ips" {
     name => vm.network_interface[0].network_ip
   }
 }
+
+# 3.1 Create Proxy-only subnet
+
+resource "google_compute_subnetwork" "proxy_subnet" {
+  name          = "app-proxy-subnet"
+  ip_cidr_range = "10.10.2.0/23"
+  region        = "asia-south1"
+  network       = google_compute_network.vpc.id
+
+  purpose = "REGIONAL_MANAGED_PROXY"
+  role    = "ACTIVE"
+}
