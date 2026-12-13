@@ -24,6 +24,7 @@ resource "google_project_service" "apis" {
     "compute.googleapis.com",
     "iam.googleapis.com",
     "osconfig.googleapis.com",
+    "iap.googleapis.com"
   ])
 
   service            = each.value
@@ -120,4 +121,26 @@ resource "google_compute_subnetwork" "proxy_subnet" {
 
   purpose = "REGIONAL_MANAGED_PROXY"
   role    = "ACTIVE"
+}
+
+# 7. Allow SSH through IAP
+
+resource "google_compute_firewall" "allow_iap_ssh" {
+  name      = "allow-iap-ssh"
+  network   = google_compute_network.vpc.id
+  direction = "INGRESS"
+  priority  = 1000
+
+  source_ranges = ["35.235.240.0/20"]
+
+  target_service_accounts = [
+    google_service_account.vm_agent.email
+  ]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+
+  depends_on = [google_project_service.apis]
 }
